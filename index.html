@@ -1,0 +1,857 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<title>Water Tank Monitor</title>
+<link href="https://fonts.googleapis.com/css2?family=Rajdhani:wght@400;500;600;700&family=Share+Tech+Mono&display=swap" rel="stylesheet"/>
+
+<style>
+  :root {
+    --bg: #060d14;
+    --panel: #0b1622;
+    --border: #1a2f45;
+    --accent: #00c2ff;
+    --accent2: #00ff9d;
+    --danger: #ff4d6d;
+    --warn: #ffb703;
+    --text: #c8dff0;
+    --muted: #4a6880;
+    --glow: 0 0 20px rgba(0,194,255,0.25);
+  }
+
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+
+  body {
+    background: var(--bg);
+    color: var(--text);
+    font-family: 'Rajdhani', sans-serif;
+    min-height: 100vh;
+    overflow-x: hidden;
+  }
+
+  /* grid bg */
+  body::before {
+    content: '';
+    position: fixed;
+    inset: 0;
+    background-image:
+      linear-gradient(rgba(0,194,255,0.04) 1px, transparent 1px),
+      linear-gradient(90deg, rgba(0,194,255,0.04) 1px, transparent 1px);
+    background-size: 40px 40px;
+    pointer-events: none;
+    z-index: 0;
+  }
+
+  .wrap {
+    position: relative;
+    z-index: 1;
+    max-width: 900px;
+    margin: 0 auto;
+    padding: 24px 16px;
+  }
+
+  /* HEADER */
+  header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin-bottom: 28px;
+    padding-bottom: 18px;
+    border-bottom: 1px solid var(--border);
+  }
+
+  .logo {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+  }
+
+  .logo-icon {
+    width: 42px; height: 42px;
+    border: 2px solid var(--accent);
+    border-radius: 10px;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 20px;
+    box-shadow: var(--glow);
+    background: rgba(0,194,255,0.06);
+  }
+
+  .logo-text { line-height: 1.1; }
+  .logo-text h1 { font-size: 22px; font-weight: 700; color: #fff; letter-spacing: 1px; }
+  .logo-text span { font-size: 12px; color: var(--muted); font-family: 'Share Tech Mono', monospace; }
+
+  .status-pill {
+    display: flex; align-items: center; gap: 8px;
+    font-size: 13px; font-family: 'Share Tech Mono', monospace;
+    color: var(--muted);
+    background: var(--panel);
+    border: 1px solid var(--border);
+    padding: 6px 14px;
+    border-radius: 20px;
+  }
+
+  .dot {
+    width: 8px; height: 8px; border-radius: 50%;
+    background: var(--muted);
+    transition: background 0.3s;
+  }
+  .dot.live { background: var(--accent2); box-shadow: 0 0 8px var(--accent2); animation: pulse 2s infinite; }
+  .dot.err  { background: var(--danger); }
+
+  @keyframes pulse {
+    0%,100% { opacity: 1; } 50% { opacity: 0.4; }
+  }
+
+  /* SETUP BANNER */
+  #setup-banner {
+    background: rgba(255,183,3,0.07);
+    border: 1px solid rgba(255,183,3,0.3);
+    border-radius: 12px;
+    padding: 18px 20px;
+    margin-bottom: 24px;
+    display: flex;
+    gap: 12px;
+    align-items: flex-start;
+  }
+  #setup-banner .icon { font-size: 20px; margin-top: 2px; }
+  #setup-banner p { font-size: 14px; color: #ffd166; line-height: 1.6; }
+  #setup-banner code {
+    font-family: 'Share Tech Mono', monospace;
+    font-size: 12px;
+    background: rgba(255,183,3,0.12);
+    padding: 2px 6px;
+    border-radius: 4px;
+    color: var(--warn);
+  }
+
+  /* CONFIG FORM */
+  #config-section {
+    background: var(--panel);
+    border: 1px solid var(--border);
+    border-radius: 14px;
+    padding: 22px;
+    margin-bottom: 24px;
+  }
+
+  #config-section h2 {
+    font-size: 14px;
+    text-transform: uppercase;
+    letter-spacing: 2px;
+    color: var(--muted);
+    margin-bottom: 16px;
+  }
+
+  .config-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 12px;
+    margin-bottom: 16px;
+  }
+
+  @media (max-width: 600px) { .config-grid { grid-template-columns: 1fr; } }
+
+  .field { display: flex; flex-direction: column; gap: 6px; }
+  .field label { font-size: 12px; color: var(--muted); font-family: 'Share Tech Mono', monospace; }
+  .field input {
+    background: rgba(0,0,0,0.3);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 10px 12px;
+    color: var(--text);
+    font-family: 'Share Tech Mono', monospace;
+    font-size: 12px;
+    outline: none;
+    transition: border-color 0.2s;
+  }
+  .field input:focus { border-color: var(--accent); box-shadow: 0 0 0 2px rgba(0,194,255,0.1); }
+
+  .btn-connect {
+    width: 100%;
+    padding: 12px;
+    background: linear-gradient(135deg, rgba(0,194,255,0.15), rgba(0,255,157,0.1));
+    border: 1px solid var(--accent);
+    border-radius: 10px;
+    color: var(--accent);
+    font-family: 'Rajdhani', sans-serif;
+    font-size: 16px;
+    font-weight: 700;
+    letter-spacing: 2px;
+    cursor: pointer;
+    transition: all 0.2s;
+  }
+  .btn-connect:hover {
+    background: linear-gradient(135deg, rgba(0,194,255,0.25), rgba(0,255,157,0.15));
+    box-shadow: var(--glow);
+  }
+
+  /* DASHBOARD */
+  #dashboard { display: none; }
+
+  /* CARDS ROW */
+  .cards {
+    display: grid;
+    grid-template-columns: 1fr 1fr 1fr;
+    gap: 16px;
+    margin-bottom: 20px;
+  }
+
+  @media (max-width: 650px) { .cards { grid-template-columns: 1fr 1fr; } }
+  @media (max-width: 400px) { .cards { grid-template-columns: 1fr; } }
+
+  .card {
+    background: var(--panel);
+    border: 1px solid var(--border);
+    border-radius: 14px;
+    padding: 18px 16px;
+    position: relative;
+    overflow: hidden;
+    transition: border-color 0.3s;
+  }
+
+  .card::before {
+    content: '';
+    position: absolute;
+    top: 0; left: 0; right: 0;
+    height: 2px;
+    background: linear-gradient(90deg, transparent, var(--accent), transparent);
+    opacity: 0.5;
+  }
+
+  .card-label {
+    font-size: 11px;
+    text-transform: uppercase;
+    letter-spacing: 2px;
+    color: var(--muted);
+    margin-bottom: 10px;
+    font-family: 'Share Tech Mono', monospace;
+  }
+
+  .card-value {
+    font-size: 36px;
+    font-weight: 700;
+    color: #fff;
+    line-height: 1;
+  }
+
+  .card-unit {
+    font-size: 14px;
+    color: var(--muted);
+    margin-top: 4px;
+  }
+
+  .card.accent .card-value { color: var(--accent); text-shadow: 0 0 20px rgba(0,194,255,0.4); }
+  .card.green  .card-value { color: var(--accent2); text-shadow: 0 0 20px rgba(0,255,157,0.4); }
+  .card.danger .card-value { color: var(--danger); text-shadow: 0 0 20px rgba(255,77,109,0.4); }
+
+  /* MAIN SECTION */
+  .main-grid {
+    display: grid;
+    grid-template-columns: 1.1fr 1fr;
+    gap: 16px;
+    margin-bottom: 20px;
+  }
+
+  @media (max-width: 650px) { .main-grid { grid-template-columns: 1fr; } }
+
+  /* TANK VISUAL */
+  .tank-panel {
+    background: var(--panel);
+    border: 1px solid var(--border);
+    border-radius: 14px;
+    padding: 22px;
+  }
+
+  .panel-title {
+    font-size: 12px;
+    text-transform: uppercase;
+    letter-spacing: 2px;
+    color: var(--muted);
+    margin-bottom: 18px;
+    font-family: 'Share Tech Mono', monospace;
+  }
+
+  .tank-visual {
+    display: flex;
+    justify-content: center;
+    align-items: flex-end;
+    gap: 20px;
+  }
+
+  .tank-svg-wrap {
+    position: relative;
+  }
+
+  .tank-body {
+    width: 100px;
+    height: 200px;
+    border: 2px solid var(--accent);
+    border-radius: 6px 6px 10px 10px;
+    position: relative;
+    overflow: hidden;
+    background: rgba(0,0,0,0.4);
+    box-shadow: 0 0 18px rgba(0,194,255,0.2), inset 0 0 20px rgba(0,0,0,0.5);
+  }
+
+  .tank-fill {
+    position: absolute;
+    bottom: 0; left: 0; right: 0;
+    background: linear-gradient(180deg, rgba(0,194,255,0.6), rgba(0,100,180,0.8));
+    transition: height 1.2s cubic-bezier(0.4,0,0.2,1);
+    height: 0%;
+  }
+
+  .tank-fill::before {
+    content: '';
+    position: absolute;
+    top: 0; left: 0; right: 0;
+    height: 4px;
+    background: rgba(255,255,255,0.25);
+    animation: wave 2s ease-in-out infinite alternate;
+  }
+
+  @keyframes wave {
+    from { transform: scaleX(0.95) translateX(-2px); }
+    to   { transform: scaleX(1.05) translateX(2px); }
+  }
+
+  .tank-fill.low {
+    background: linear-gradient(180deg, rgba(255,77,109,0.6), rgba(180,0,40,0.8));
+  }
+
+  .tank-fill.mid {
+    background: linear-gradient(180deg, rgba(255,183,3,0.6), rgba(180,120,0,0.8));
+  }
+
+  /* markers */
+  .tank-markers {
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    height: 200px;
+    padding: 4px 0;
+  }
+
+  .marker {
+    font-size: 11px;
+    font-family: 'Share Tech Mono', monospace;
+    color: var(--muted);
+    display: flex; align-items: center; gap: 5px;
+  }
+  .marker::before { content: '—'; color: var(--border); }
+
+  /* % badge */
+  .pct-badge {
+    text-align: center;
+    margin-top: 12px;
+    font-size: 28px;
+    font-weight: 700;
+    font-family: 'Share Tech Mono', monospace;
+    color: var(--accent);
+    transition: color 0.3s;
+  }
+
+  /* MOTOR CONTROL */
+  .motor-panel {
+    background: var(--panel);
+    border: 1px solid var(--border);
+    border-radius: 14px;
+    padding: 22px;
+    display: flex;
+    flex-direction: column;
+    gap: 0;
+  }
+
+  .motor-status {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 14px 16px;
+    background: rgba(0,0,0,0.25);
+    border-radius: 10px;
+    margin-bottom: 16px;
+    border: 1px solid var(--border);
+  }
+
+  .motor-dot {
+    width: 12px; height: 12px; border-radius: 50%;
+    background: var(--muted);
+    flex-shrink: 0;
+    transition: all 0.4s;
+  }
+
+  .motor-dot.on {
+    background: var(--accent2);
+    box-shadow: 0 0 12px var(--accent2);
+    animation: pulse 1.5s infinite;
+  }
+
+  .motor-dot.off { background: var(--muted); }
+
+  .motor-status-text { flex: 1; }
+  .motor-status-text .label { font-size: 11px; color: var(--muted); font-family: 'Share Tech Mono', monospace; }
+  .motor-status-text .val  { font-size: 18px; font-weight: 700; color: #fff; }
+
+  .motor-btns {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 10px;
+    margin-bottom: 16px;
+  }
+
+  .btn-on, .btn-off {
+    padding: 14px 10px;
+    border-radius: 10px;
+    border: 1px solid;
+    font-family: 'Rajdhani', sans-serif;
+    font-size: 18px;
+    font-weight: 700;
+    letter-spacing: 2px;
+    cursor: pointer;
+    transition: all 0.2s;
+    display: flex; align-items: center; justify-content: center; gap: 8px;
+  }
+
+  .btn-on {
+    background: rgba(0,255,157,0.08);
+    border-color: var(--accent2);
+    color: var(--accent2);
+  }
+  .btn-on:hover {
+    background: rgba(0,255,157,0.18);
+    box-shadow: 0 0 18px rgba(0,255,157,0.25);
+    transform: translateY(-1px);
+  }
+  .btn-on:disabled { opacity: 0.35; cursor: not-allowed; transform: none; box-shadow: none; }
+
+  .btn-off {
+    background: rgba(255,77,109,0.08);
+    border-color: var(--danger);
+    color: var(--danger);
+  }
+  .btn-off:hover {
+    background: rgba(255,77,109,0.18);
+    box-shadow: 0 0 18px rgba(255,77,109,0.25);
+    transform: translateY(-1px);
+  }
+  .btn-off:disabled { opacity: 0.35; cursor: not-allowed; transform: none; box-shadow: none; }
+
+  .auto-notice {
+    font-size: 12px;
+    font-family: 'Share Tech Mono', monospace;
+    color: var(--muted);
+    background: rgba(0,0,0,0.2);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 10px 12px;
+    line-height: 1.6;
+  }
+  .auto-notice span { color: var(--warn); }
+
+  /* LOGS */
+  .logs-panel {
+    background: var(--panel);
+    border: 1px solid var(--border);
+    border-radius: 14px;
+    padding: 22px;
+  }
+
+  .logs-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin-bottom: 14px;
+  }
+
+  .btn-clear {
+    font-size: 11px;
+    font-family: 'Share Tech Mono', monospace;
+    color: var(--muted);
+    background: none;
+    border: 1px solid var(--border);
+    padding: 4px 10px;
+    border-radius: 6px;
+    cursor: pointer;
+    transition: all 0.2s;
+  }
+  .btn-clear:hover { color: var(--danger); border-color: var(--danger); }
+
+  .logs-list {
+    max-height: 200px;
+    overflow-y: auto;
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    scrollbar-width: thin;
+    scrollbar-color: var(--border) transparent;
+  }
+
+  .log-item {
+    display: flex;
+    align-items: flex-start;
+    gap: 10px;
+    font-family: 'Share Tech Mono', monospace;
+    font-size: 12px;
+    padding: 8px 10px;
+    background: rgba(0,0,0,0.2);
+    border-radius: 7px;
+    border-left: 2px solid var(--border);
+    animation: fadeIn 0.3s ease;
+  }
+
+  @keyframes fadeIn { from { opacity: 0; transform: translateY(-4px); } to { opacity: 1; } }
+
+  .log-item.on  { border-left-color: var(--accent2); }
+  .log-item.off { border-left-color: var(--danger); }
+  .log-item.auto-on  { border-left-color: var(--accent); }
+  .log-item.auto-off { border-left-color: var(--warn); }
+
+  .log-time { color: var(--muted); flex-shrink: 0; }
+  .log-msg  { color: var(--text); }
+
+  .empty-logs {
+    text-align: center;
+    padding: 24px;
+    color: var(--muted);
+    font-family: 'Share Tech Mono', monospace;
+    font-size: 12px;
+  }
+
+  /* FOOTER */
+  footer {
+    margin-top: 24px;
+    text-align: center;
+    font-size: 12px;
+    font-family: 'Share Tech Mono', monospace;
+    color: var(--muted);
+    padding-top: 16px;
+    border-top: 1px solid var(--border);
+  }
+
+  /* toast */
+  #toast {
+    position: fixed;
+    bottom: 24px; right: 24px;
+    background: var(--panel);
+    border: 1px solid var(--accent);
+    border-radius: 10px;
+    padding: 12px 18px;
+    font-family: 'Share Tech Mono', monospace;
+    font-size: 13px;
+    color: var(--text);
+    box-shadow: var(--glow);
+    transform: translateY(80px);
+    opacity: 0;
+    transition: all 0.3s;
+    z-index: 99;
+  }
+  #toast.show { transform: translateY(0); opacity: 1; }
+  #toast.err  { border-color: var(--danger); }
+</style>
+</head>
+<body>
+
+<div class="wrap">
+
+  <header>
+    <div class="logo">
+      <div class="logo-icon">💧</div>
+      <div class="logo-text">
+        <h1>AQUA MONITOR</h1>
+        <span>IoT Water Tank Dashboard</span>
+      </div>
+    </div>
+    <div class="status-pill">
+      <div class="dot" id="conn-dot"></div>
+      <span id="conn-text">OFFLINE</span>
+    </div>
+  </header>
+
+  <!-- Setup banner -->
+  <div id="setup-banner">
+    <div class="icon">⚠️</div>
+    <p>
+      Enter your Firebase credentials below to connect. Your <code>apiKey</code> and <code>databaseURL</code>
+      are found in your Firebase Console → Project Settings. The app reads <code>/Tank/Distance</code>,
+      <code>/Tank/Level</code>, <code>/Motor</code> and writes to <code>/Control</code>.
+    </p>
+  </div>
+
+  <!-- Config -->
+  <div id="config-section">
+    <h2>⚙ Firebase Configuration</h2>
+    <div class="config-grid">
+      <div class="field">
+        <label>API KEY</label>
+        <input id="cfg-apikey" type="text" placeholder="AIzaSy..." value="AIzaSyC4Qjl1uptdkeIAurz0yFz5BI6WHRpOV8w"/>
+      </div>
+      <div class="field">
+        <label>DATABASE URL</label>
+        <input id="cfg-dburl" type="text" placeholder="https://....firebaseio.com" value="https://water-tank-level-monitor-6c392-default-rtdb.asia-southeast1.firebasedatabase.app/"/>
+      </div>
+    </div>
+    <button class="btn-connect" onclick="connectFirebase(); return false;">▶ CONNECT TO FIREBASE</button>
+  </div>
+
+  <!-- Dashboard (hidden until connected) -->
+  <div id="dashboard">
+
+    <!-- Top cards -->
+    <div class="cards">
+      <div class="card accent">
+        <div class="card-label">Water Level</div>
+        <div class="card-value" id="card-pct">--</div>
+        <div class="card-unit">Percentage</div>
+      </div>
+      <div class="card">
+        <div class="card-label">Distance</div>
+        <div class="card-value" id="card-dist">--</div>
+        <div class="card-unit">centimeters</div>
+      </div>
+      <div class="card">
+        <div class="card-label">Last Update</div>
+        <div class="card-value" style="font-size:18px;margin-top:6px;" id="card-time">--</div>
+        <div class="card-unit">local time</div>
+      </div>
+    </div>
+
+    <!-- Tank + Motor -->
+    <div class="main-grid">
+
+      <!-- Tank visual -->
+      <div class="tank-panel">
+        <div class="panel-title">Tank Status</div>
+        <div class="tank-visual">
+          <div class="tank-svg-wrap">
+            <div class="tank-body">
+              <div class="tank-fill" id="tank-fill"></div>
+            </div>
+            <div class="pct-badge" id="pct-badge">--%</div>
+          </div>
+          <div class="tank-markers">
+            <div class="marker">FULL</div>
+            <div class="marker">75%</div>
+            <div class="marker">50%</div>
+            <div class="marker">25%</div>
+            <div class="marker">EMPTY</div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Motor control -->
+      <div class="motor-panel">
+        <div class="panel-title">Motor Control</div>
+
+        <div class="motor-status">
+          <div class="motor-dot off" id="motor-dot"></div>
+          <div class="motor-status-text">
+            <div class="label">Firebase Status</div>
+            <div class="val" id="motor-status-val">---</div>
+          </div>
+        </div>
+
+        <div class="motor-btns">
+          <button class="btn-on"  id="btn-on"  onclick="sendCmd('ON')">⚡ ON</button>
+          <button class="btn-off" id="btn-off" onclick="sendCmd('OFF')">■ OFF</button>
+        </div>
+
+        <div class="auto-notice">
+          <span>AUTO MODE:</span> Motor turns ON when tank &lt; 7cm and OFF when ≥ 2cm (controlled by ESP8266). Manual commands override temporarily.
+        </div>
+      </div>
+    </div>
+
+    <!-- Logs -->
+    <div class="logs-panel">
+      <div class="logs-head">
+        <div class="panel-title" style="margin-bottom:0">Motor History</div>
+        <button class="btn-clear" onclick="clearLogs()">CLEAR</button>
+      </div>
+      <div class="logs-list" id="logs-list">
+        <div class="empty-logs" id="empty-logs">No events yet — waiting for motor activity...</div>
+      </div>
+    </div>
+
+  </div><!-- /dashboard -->
+
+  <footer id="footer-info">
+    Aqua Monitor v1.0 &nbsp;|&nbsp; ESP8266 + Firebase RTDB &nbsp;|&nbsp; Polling every 3s
+  </footer>
+
+</div>
+
+<div id="toast"></div>
+
+<!-- Firebase SDK (compat version — works with global window scope) -->
+<script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-database-compat.js"></script>
+
+<script>
+  let db = null;
+  let logs = [];
+  let lastMotorState = null;
+  let listenersStarted = false;
+
+  /* ── helpers ─────────────────────────────────── */
+  function toast(msg, err) {
+    const t = document.getElementById('toast');
+    t.textContent = msg;
+    t.className = 'show' + (err ? ' err' : '');
+    clearTimeout(t._t);
+    t._t = setTimeout(() => { t.className = ''; }, 3000);
+  }
+
+  function setConn(state) {
+    const dot  = document.getElementById('conn-dot');
+    const text = document.getElementById('conn-text');
+    if (state === 'live')     { dot.className = 'dot live'; text.textContent = 'LIVE'; }
+    else if (state === 'err') { dot.className = 'dot err';  text.textContent = 'ERROR'; }
+    else                      { dot.className = 'dot';      text.textContent = 'OFFLINE'; }
+  }
+
+  function nowStr() {
+    return new Date().toLocaleTimeString('en-IN', { hour: '2-digit', minute: '2-digit', second: '2-digit' });
+  }
+
+  function addLog(type, msg) {
+    const logsList  = document.getElementById('logs-list');
+    const emptyNode = document.getElementById('empty-logs');
+    if (emptyNode) emptyNode.style.display = 'none';
+
+    logs.unshift({ type: type, msg: msg, time: nowStr() });
+    if (logs.length > 50) logs.pop();
+
+    logsList.innerHTML = logs.map(function(l) {
+      return '<div class="log-item ' + l.type + '">'
+           + '<span class="log-time">' + l.time + '</span>'
+           + '<span class="log-msg">'  + l.msg  + '</span>'
+           + '</div>';
+    }).join('');
+  }
+
+  /* ── tank visual ─────────────────────────────── */
+  function updateTank(pct) {
+    var fill  = document.getElementById('tank-fill');
+    var badge = document.getElementById('pct-badge');
+    var p     = Math.min(100, Math.max(0, pct));
+
+    fill.style.height    = p + '%';
+    badge.textContent    = Math.round(p) + '%';
+    fill.className       = 'tank-fill';
+
+    if      (p < 25) fill.classList.add('low');
+    else if (p < 60) fill.classList.add('mid');
+
+    var pctCard = document.getElementById('card-pct');
+    pctCard.textContent = Math.round(p);
+    pctCard.closest('.card').className = 'card ' + (p < 25 ? 'danger' : p < 60 ? '' : 'green');
+  }
+
+  /* ── motor indicator ─────────────────────────── */
+  function updateMotor(status) {
+    var dot = document.getElementById('motor-dot');
+    var val = document.getElementById('motor-status-val');
+    val.textContent = status || '---';
+
+    var isOn = (status === 'AUTO ON' || status === 'ON' || status === 'MANUAL ON');
+    dot.className = 'motor-dot ' + (isOn ? 'on' : 'off');
+
+    if (status !== lastMotorState && lastMotorState !== null) {
+      var type = isOn
+        ? (status.indexOf('AUTO') === 0 ? 'auto-on'  : 'on')
+        : (status.indexOf('AUTO') === 0 ? 'auto-off' : 'off');
+      addLog(type, 'Motor → ' + status);
+    }
+    lastMotorState = status;
+  }
+
+  /* ── CONNECT ─────────────────────────────────── */
+  function connectFirebase() {
+    var apiKey = document.getElementById('cfg-apikey').value.trim();
+    var dbUrl  = document.getElementById('cfg-dburl').value.trim();
+
+    if (!apiKey || !dbUrl) { toast('Fill in both fields!', true); return; }
+
+    try {
+      // delete previous app if any
+      if (firebase.apps.length) {
+        firebase.apps[0].delete().then(init).catch(init);
+      } else {
+        init();
+      }
+    } catch(e) {
+      setConn('err');
+      toast('Firebase init error: ' + e.message, true);
+    }
+
+    function init() {
+      try {
+        var app = firebase.initializeApp({ apiKey: apiKey, databaseURL: dbUrl });
+        db = firebase.database(app);
+
+        db.ref('/Tank/Level').get().then(function() {
+          setConn('live');
+          toast('✅ Connected to Firebase!');
+          document.getElementById('config-section').style.display = 'none';
+          document.getElementById('setup-banner').style.display   = 'none';
+          document.getElementById('dashboard').style.display      = 'block';
+          if (!listenersStarted) { startListeners(); listenersStarted = true; }
+        }).catch(function(e) {
+          setConn('err');
+          toast('Connection failed: ' + e.message, true);
+        });
+      } catch(e) {
+        setConn('err');
+        toast('Init error: ' + e.message, true);
+      }
+    }
+  }
+
+  /* ── REALTIME LISTENERS ──────────────────────── */
+  function startListeners() {
+    db.ref('/Tank/Level').on('value', function(snap) {
+      var v = snap.val();
+      if (v !== null) {
+        updateTank(parseFloat(v));
+        document.getElementById('card-time').textContent = nowStr();
+      }
+    });
+
+    db.ref('/Tank/Distance').on('value', function(snap) {
+      var v = snap.val();
+      if (v !== null)
+        document.getElementById('card-dist').textContent = parseFloat(v).toFixed(1);
+    });
+
+    db.ref('/Motor').on('value', function(snap) {
+      updateMotor(snap.val() || '---');
+    });
+  }
+
+  /* ── MANUAL CONTROL ──────────────────────────── */
+  function sendCmd(cmd) {
+    if (!db) { toast('Not connected!', true); return; }
+    var btnOn  = document.getElementById('btn-on');
+    var btnOff = document.getElementById('btn-off');
+    btnOn.disabled = btnOff.disabled = true;
+
+    db.ref('/Control').set(cmd).then(function() {
+      toast('Command sent: Motor ' + cmd);
+      addLog(cmd.toLowerCase(), 'Manual command → Motor ' + cmd);
+    }).catch(function(e) {
+      toast('Send failed: ' + e.message, true);
+    }).finally(function() {
+      setTimeout(function() { btnOn.disabled = btnOff.disabled = false; }, 1000);
+    });
+  }
+
+  /* ── CLEAR LOGS ──────────────────────────────── */
+  function clearLogs() {
+    logs = [];
+    var list = document.getElementById('logs-list');
+    list.innerHTML = '<div class="empty-logs" id="empty-logs">No events yet — waiting for motor activity...</div>';
+  }
+</script>
+
+</body>
+</html>
